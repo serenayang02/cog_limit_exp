@@ -1,0 +1,10 @@
+
+
+cd "/Users/serenaliyang/Saved New/Natalia Lab/Shapes"
+
+php -S localhost:8000
+
+http://localhost:8000/index.html?debug
+
+
+https://github.com/nataliavelez/experiment_template

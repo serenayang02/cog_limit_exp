@@ -1,0 +1,456 @@
+@font-face { font-family: Princeton; src: url('fonts/MontiRom.ttf'); } 
+@font-face { font-family: Princeton; font-weight: bold; src: url('fonts/PrincMonBD.ttf');}
+
+/* GENERAL */
+body {
+    font-family: Helvetica,Arial,sans-serif;
+    margin: 0;
+}
+
+/* REMOVED a `.jspsych-content { width: 100vw; }` rule that used to sit
+ * here. .jspsych-content is jsPsych's own internal container class, not
+ * one this project's HTML/JS ever references directly — nothing in
+ * templates/, index.html or scripts/ needed it. jsPsych's own jspsych.css
+ * already gives it `max-width:95%; text-align:center; margin:auto;`,
+ * which is what actually centers every screen; forcing width:100vw here
+ * overrode that and left content pinned to the left edge instead of
+ * centered (worse the wider the browser window is). */
+
+h1, h2, h3, h4 {
+    text-align: center;
+}
+
+.standalone {
+    padding: 25vh 0;
+}
+
+/* RENAMED from a bare `button {...}` selector, which had no scoping class
+ * and so applied its fixed 12.5vw x 4em size to every <button> on every
+ * page — including the consent form's Continue button, jsPsych's own
+ * .jspsych-btn instruction buttons, and plugin-circle-probe.js's answer
+ * buttons. Nothing currently in this project (templates/, index.html,
+ * scripts/) references .btn-quiz or .btn-restart, the classes this was
+ * originally paired with, so nothing relies on this rule being global;
+ * scoping it here stops it from leaking into every other button. */
+.legacy-widget-btn {
+    width: 12.5vw;
+    height: 4em;
+    border-radius: 7.5px;
+    display: block;
+    margin: 0 auto;
+    background-color: #efefef;
+    font-size:large;
+    border: none;
+}
+
+.inactive {
+    color: #999;
+    background-color: #bbb;
+}
+
+.PUlogo, .lab-logo {
+    display: block;
+    height: 6em;
+    width: auto;       /* width scales with height based on the image's own aspect ratio, no longer fixed */
+    max-width: 90%;    /* prevents overflow on very narrow screens; no longer assumes a square logo */
+    margin: 0 auto;
+}
+
+.consent {
+    text-align: justify;
+    width: 90vw;
+    font-size: .75em;
+    line-height: 1.25em;
+    display: block;
+    background-color: #fff;
+    padding: 2.5%;
+    margin: 0 auto;
+}
+
+.alert {
+    width:66vw;
+    margin: 0 auto;
+    margin-top: 5vh;
+}
+
+.consent-form {
+    width: 100%;
+    height: 60vh;
+    overflow-y: scroll;
+    font-family: Princeton, Georgia, 'Times New Roman', Times, serif;
+}
+
+.slide {
+    min-height: 100vh;
+    width: 80vw;
+    margin: 0 auto;
+}
+
+.hero {
+    height: 66vh;
+    display: block;
+}
+
+.debrief-slide {
+    width: 75vw;
+    margin: 0 auto;
+}
+
+.debrief-slide .alert {
+    width: 50%;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.check-btn {
+    margin-top: 2em;
+}
+
+/* EXPERIMENT-SPECIFIC */
+#hero {
+    max-width: 75vw;
+    max-height: 66vh;
+    padding-bottom: 1em;
+}
+
+.widget_sizer {
+    width: 100%;
+}
+
+.widget_container {
+    width: 30vw;
+    height: 30vw;
+    display: block;
+    margin: 0 auto;
+    position: relative;
+}
+
+.widget {
+    max-height: 100%;
+    max-width: 100%;
+    /* width: 100%;
+    height: 100%; */
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: auto;
+}
+
+#slider {
+    display: inline-block;
+    width: 50%;
+    margin: 2.5vh auto;
+    border: 1px solid black;
+}
+
+.ui-slider .ui-slider-handle {
+    border: 1px solid black;
+}
+
+.slider_val, .score_val {
+    display: inline-block;
+    font-weight: bold;
+    min-height: 2em;
+    min-width: 2.5em;
+    margin: 0;
+    padding: 0;
+}
+
+.slider_val {
+    border: 2px solid black;
+}
+
+.ui-slider-tick-mark{
+    display:inline-block;
+    width:3px;
+    height:2em;
+    position:absolute;
+    top:-1em;
+}
+
+.ui-slider-tick-label{
+    display:inline-block;
+    position:absolute;
+    top:-2.5em;
+    font-weight: bold;
+    transform: translateX(-50%);
+}
+
+
+.choice-status table {
+    display: inline-block; 
+    border-collapse:separate;
+    border: solid 3px;
+    border-radius: 10px;
+    width: 15vw;
+    text-align: center;
+    margin: 0 1vw;
+}
+
+.choice-status td {
+    padding: .25em;
+}
+
+.choice-status i {
+    font-size: 2.5em;
+}
+
+.std-size-container{
+    color: #9888d9;
+}
+
+.ideal-size-container{
+    color: #f7ae02;
+}
+
+.choice-status .indicator {
+    padding: 0;
+}
+
+.choice-status td > span {
+    font-size: 1.5em;
+}
+
+.choice-status .td-icon {
+    width: 5vw;
+}
+
+.choice-status .td-text {
+    width: 10vw;
+}
+
+.engineer_container {
+    width: 75vw;
+    display: inline-block;
+    margin: 0;
+    padding: 0;
+}
+
+.engineer_container table {
+    max-width: 75%;
+    white-space: nowrap;
+    margin: 0 auto;
+}
+
+.engineer_container td {
+    padding: 5px;
+    text-align: left;
+}
+
+.engineer_container i {
+    font-size: xx-large;
+}
+
+.success {
+    color: #7cc3d9
+}
+
+.fail {
+    color: #aaaaaa;
+}
+
+.score_val {
+    position: relative;
+    font-size: xx-large;
+}
+
+.score_val span {
+    font-size: medium;
+    text-align: center;
+    position: absolute;
+    top: 1.25em;
+    transform: translateX(-50%);
+}
+
+.social-score, .env-score, .total-score, .bonus {
+    border: 4px solid;
+}
+
+.social-score {
+    border-color: #9888d9;
+}
+
+.env-score {
+    border-color: #f7ae02;
+}
+
+.ui-slider-val-label{
+    display:inline-block;
+    position:absolute;
+    top:1em;
+    font-weight: bold;
+    transform: translateX(-50%);
+    text-align: center;
+    width: 10em;
+}
+
+.slider_container, .score_container {
+    padding-bottom: 2em;
+}
+
+/* ANIMATED PROGRESS BUTTON */
+.progress-btn {
+	position: relative;
+    width: 12.5vw;
+    height: 4em;
+    border-radius: 7.5px;
+	display: block;
+	background: #bbb;
+	transition: all 0.4s ease;
+    margin: 0 auto;
+    
+}
+
+.progress-btn .btn {
+	position: absolute;
+	right: 50%;
+	top: 50%;
+    transform: translate(50%, -50%);
+	z-index: 10;
+	opacity: 1;
+    font-size: large;
+}
+
+.progress-btn .progress {
+	width: 0%;
+    height: 100%;
+	z-index: 5;
+	background: #efefef;
+    border-radius: 7.5px;
+	opacity: 0;
+	transition: all 0.2s ease;
+}
+
+.progress-btn.active .progress {
+	opacity: 1;
+	animation: progress-anim 1.5s ease 0s;
+    animation-fill-mode: forwards;
+    -webkit-animation-fill-mode: forwards;
+}
+
+.progress-btn[data-progress-style='fill-back'] .progress {
+	position: absolute;
+	left: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+}
+
+@keyframes progress-anim {
+	0% {
+		width: 0%;
+	}
+	25% {
+		width: 25%;
+	}
+	50% {
+		width: 50%;
+	}
+	75% {
+		width: 75%;
+	}
+	100% {
+		width: 100%;
+	}
+}
+
+.btn-quiz, .btn-restart {
+    float: left;
+    margin: 0 2.5vw 0 2.5vw;
+}
+
+#btn-container {
+    width: 35.1vw;
+    display: inline-block;
+    margin: 0 auto;
+}
+
+.jspsych-survey-multi-choice-question {
+    width: fit-content;
+    margin: 0 auto;
+}
+
+.jspsych-survey-multi-choice-option {
+    text-align: left;
+}
+
+.post-survey {
+    text-align: left;
+    width: 75vw; 
+    display: block;
+    margin: 0 auto;
+}
+
+.survey-prompt {
+    font-weight: bold;
+}
+
+.form-group {
+    margin-bottom: 2em;
+}
+
+/* POST-SURVEY: star/fire rating widget */
+.star-row {
+    font-size: 30px;
+    cursor: pointer;
+    user-select: none;
+}
+.star-row .star {
+    color: #ccc;
+    transition: color 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+.star-row .star.lit {
+    color: gold;
+}
+/* emoji fire can't be controlled by color, using filter+opacity to simulate being lit */
+.star-row.emoji-row .star {
+    filter: grayscale(1);
+    opacity: 0.35;
+}
+.star-row.emoji-row .star.lit {
+    filter: none;
+    opacity: 1;
+}
+.star-description {
+    margin-top: 4px;
+    min-height: 20px;
+    font-size: 14px;
+    color: #555;
+}
+
+/* POST-SURVEY: custom hover tooltip (replaces native title attribute) —
+   shows instantly on hover and font-size is fully controllable,
+   unlike the browser's built-in title tooltip. */
+.tooltip-label {
+    position: relative;
+    cursor: help;
+    border-bottom: 1px dotted #888;
+}
+.tooltip-label .tooltip-box {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 100%;
+    margin-top: 6px;
+    background: #333;
+    color: #fff;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: normal;
+    line-height: 1.4;
+    width: max-content;
+    max-width: 340px;
+    z-index: 30;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+}
+.tooltip-label:hover .tooltip-box {
+    display: block;
+}
+
+/* POST-SURVEY: two-page toggle */
+.survey-page-2 {
+    display: none; /* Hide page 2 by default, click on "Next" to reveal */
+}
