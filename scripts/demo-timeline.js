@@ -21,15 +21,50 @@ var jsPsych = initJsPsych({
   }
 });
 
-// Add ?debug to this page's URL to unlock a "skip animation" button
-// during playback \u2014 never present otherwise, same convention as
-// exp-timeline.js.
-const debug_mode = new URLSearchParams(window.location.search).has('debug');
+// [DEBUG-SKIP] unlike exp-timeline.js (the real pipeline, where the skip
+// button only appears with ?debug in the URL so a real participant never
+// sees it), this file IS the testing tool, so the skip button is just
+// always on below (allow_skip_animation: true) \u2014 no ?debug needed here.
+// Delete this whole feature before go-live: grep -rn "DEBUG-SKIP" scripts/
 
-// Short click sound on every probe ANSWER button (not Continue/Skip/any
-// other button). Put the file at audio/click_button_sound.mp3 next to
-// index-demo.html to test locally; set to null to turn off.
-const answer_click_sound = "audio/click_button_sound.mp3";
+// Minimal CSV export for a plain array of row objects (not a jsPsych
+// DataCollection \u2014 that class exists inside jspsych.js but isn't
+// exported, so its own .localSave() isn't reachable from here). Builds
+// the union of every row's keys as the header, so rows with slightly
+// different shapes (e.g. a stimulus_id that only some clips carry
+// extra fields for) still export cleanly, with blanks where a given
+// row has no value for that column.
+// jsPsych's own bookkeeping field, not useful for analysis (see the
+// instructions doc's Q&A) \u2014 left out of this CSV on purpose; it's still
+// present in the raw per-participant JSON saveData.php writes, which is
+// the real archival copy, not this QA export.
+var CSV_EXCLUDE_FIELDS = ["internal_node_id"];
+
+function downloadRowsAsCSV(rows, filename) {
+  if (!rows.length) return;
+  const headerSet = new Set();
+  rows.forEach((r) => Object.keys(r).forEach((k) => {
+    if (CSV_EXCLUDE_FIELDS.indexOf(k) === -1) headerSet.add(k);
+  }));
+  const headers = Array.from(headerSet);
+  const escapeCell = (v) => {
+    if (v === null || v === undefined) return "";
+    const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const lines = [headers.join(",")].concat(
+    rows.map((r) => headers.map((h) => escapeCell(r[h])).join(","))
+  );
+  const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
 // ---------------------------------------------------------------------
 // PLACEHOLDER TEXT — see companion doc. Nothing below is final wording.
@@ -46,7 +81,8 @@ const welcome_screen = {
     "behaves. The real consent form, payment details, and full instructions will " +
     "replace this screen before data collection begins.</p>" +
     "</div>",
-  choices: ["Continue"]
+  choices: ["Continue"],
+  data: { screen: "welcome" }
 };
 
 const social_instructions = {
@@ -61,13 +97,17 @@ const social_instructions = {
     "<p>First you'll try a short practice clip with feedback, so you can check your " +
     "understanding. You'll need to answer correctly before moving on to the real clips.</p>" +
     "</div>",
-  choices: ["Start practice"]
+  choices: ["Start practice"],
+  data: { screen: "social_instructions" }
 };
 
 const social_tutorial_done = {
   type: jsPsychHtmlButtonResponse,
   stimulus: function () {
-    const last = jsPsych.data.get().filter({ phase: "clip" }).last(1).values()[0];
+    // Runs immediately after the social_tutorial trial in the timeline,
+    // so the most recently completed trial's data IS that tutorial's
+    // summary \u2014 no filter needed.
+    const last = jsPsych.data.get().last(1).values()[0];
     const passed = last && last.tutorial_passed;
     const body = passed
       ? "You correctly identified all three goals. Now you'll see a couple of real " +
@@ -80,7 +120,8 @@ const social_tutorial_done = {
       "<p>" + body + "</p></div>"
     );
   },
-  choices: ["Continue"]
+  choices: ["Continue"],
+  data: { screen: "social_tutorial_done" }
 };
 
 const non_social_instructions = {
@@ -96,7 +137,8 @@ const non_social_instructions = {
     "<p>First, a short practice clip with feedback \u2014 you'll need to answer " +
     "correctly before moving on.</p>" +
     "</div>",
-  choices: ["Start practice"]
+  choices: ["Start practice"],
+  data: { screen: "non_social_instructions" }
 };
 
 const non_social_tutorial_done = {
@@ -106,7 +148,8 @@ const non_social_tutorial_done = {
     "<h2>Nice work.</h2>" +
     "<p>Now a couple of real clips, without feedback.</p>" +
     "</div>",
-  choices: ["Continue"]
+  choices: ["Continue"],
+  data: { screen: "non_social_tutorial_done" }
 };
 
 // ---------------------------------------------------------------------
@@ -122,41 +165,56 @@ const social_tutorial = {
   tutorial_mode: "replay_until_correct",
   max_tutorial_rounds: 3,
   reveal_answer_in_feedback: true,
-  allow_skip_animation: debug_mode,
-  click_sound_src: answer_click_sound
+  allow_skip_animation: true, // [DEBUG-SKIP]
 };
 
 const social_trial = {
   type: circleProbe,
-  stimulus: demoStimulus3Agents,
+  stimulus: experimentalStimulus3v1, // scripts/stimuli-experimental-3agent-v1.js — swap/remove this one line to change or revert it
   condition: "social",
   goal_options: demoGoalOptions,
-  probe_count: 3,
+  probe_count: 1, // one randomly selected agent, regardless of agent count
   tutorial_mode: "none",
-  allow_skip_animation: debug_mode,
-  click_sound_src: answer_click_sound
+  allow_skip_animation: true, // [DEBUG-SKIP]
+};
+
+const social_trial_6agent = {
+  type: circleProbe,
+  stimulus: experimentalStimulus6v1, // scripts/stimuli-experimental-6agent-v1.js — swap/remove this one line to change or revert it
+  condition: "social",
+  goal_options: demoGoalOptions,
+  probe_count: 1,
+  tutorial_mode: "none",
+  allow_skip_animation: true, // [DEBUG-SKIP]
 };
 
 const non_social_tutorial = {
   type: circleProbe,
   stimulus: demoStimulus3Agents,
   condition: "non_social",
-  probe_count: 3,
+  probe_count: 1, // Non-social tutorial is a single pass, one probe, not 3
   tutorial_mode: "feedback_only",
   // reveal_answer_in_feedback stays false (default) on purpose \u2014 see
   // the "Answer wording" section of the instructions doc for why.
-  allow_skip_animation: debug_mode,
-  click_sound_src: answer_click_sound
+  allow_skip_animation: true, // [DEBUG-SKIP]
 };
 
 const non_social_trial = {
   type: circleProbe,
-  stimulus: demoStimulus3Agents,
+  stimulus: experimentalStimulus3v1, // scripts/stimuli-experimental-3agent-v1.js — swap/remove this one line to change or revert it
   condition: "non_social",
-  probe_count: 3,
+  probe_count: 1,
   tutorial_mode: "none",
-  allow_skip_animation: debug_mode,
-  click_sound_src: answer_click_sound
+  allow_skip_animation: true, // [DEBUG-SKIP]
+};
+
+const non_social_trial_6agent = {
+  type: circleProbe,
+  stimulus: experimentalStimulus6v1, // scripts/stimuli-experimental-6agent-v1.js — swap/remove this one line to change or revert it
+  condition: "non_social",
+  probe_count: 1,
+  tutorial_mode: "none",
+  allow_skip_animation: true, // [DEBUG-SKIP]
 };
 
 // ---------------------------------------------------------------------
@@ -167,31 +225,38 @@ const non_social_trial = {
 const results_screen = {
   type: jsPsychHtmlButtonResponse,
   on_load: function () {
-    // Auto-download a CSV of every probe-level row the moment this screen
-    // appears. jsPsych's built-in localSave() builds the file and triggers
-    // the browser's normal save-file dialog/download \u2014 nothing is sent
-    // anywhere, it's purely a client-side export of what's in memory.
+    // Every answer, from any circle-probe trial. Most trials ask exactly
+    // one question, so their one row IS the answer. Social tutorial
+    // trials can hold several answer rows plus one closing summary row;
+    // that summary row never has a target_agent field, which is what the
+    // check below excludes it by.
+    const answerRows = () =>
+      jsPsych.data.get().filter({ trial_type: "circle-probe" }).values().filter((r) => r.target_agent !== undefined);
+
+    // Auto-download a CSV of every answer the moment this screen appears
+    // (nothing is sent anywhere \u2014 purely a client-side export of what's
+    // in memory, via the plain-array CSV helper above).
     window.circleProbeDownloadCSV = function () {
-      jsPsych.data.get().filter({ phase: "probe" }).localSave("csv", "circle-probe-demo-data.csv");
+      downloadRowsAsCSV(answerRows(), "circle-probe-demo-data.csv");
     };
     window.circleProbeDownloadCSV();
   },
   stimulus: function () {
-    const rows = jsPsych.data.get().filter({ phase: "probe" }).values();
+    const rows = jsPsych.data.get().filter({ trial_type: "circle-probe" }).values().filter((r) => r.target_agent !== undefined);
     const cells = rows
       .map(
         (r) =>
           "<tr>" +
           "<td>" + r.condition + "</td>" +
-          "<td>" + r.tutorial_mode + "</td>" +
-          "<td>" + r.probe_index + "/" + r.probe_total + "</td>" +
+          "<td>" + r.is_tutorial + "</td>" +
+          "<td>" + r.group_size + "</td>" +
           "<td>" + r.round + "</td>" +
           "<td>" + r.target_agent + "</td>" +
           "<td>" + r.target_true_label + "</td>" +
           "<td>" + r.selected_label + "</td>" +
           "<td>" + r.correct + "</td>" +
           "<td>" + r.rt_ms + "</td>" +
-          "<td>" + r.freeze_x + ", " + r.freeze_y + "</td>" +
+          "<td>" + JSON.stringify(r.final_positions) + "</td>" +
           "</tr>"
       )
       .join("");
@@ -207,12 +272,13 @@ const results_screen = {
       "<code>jsPsych.data.write()</code> inside plugin-circle-probe.js.</p>" +
       "<div style='max-height:320px;overflow:auto;'>" +
       "<table style='font-size:13px;border-collapse:collapse;width:100%;' border='1' cellpadding='4'>" +
-      "<thead><tr><th>condition</th><th>tutorial_mode</th><th>probe #</th><th>round</th>" +
-      "<th>target</th><th>true</th><th>selected</th><th>correct</th><th>RT(ms)</th><th>freeze x,y</th></tr></thead>" +
+      "<thead><tr><th>condition</th><th>is_tutorial</th><th>group_size</th><th>round</th>" +
+      "<th>target</th><th>true</th><th>selected</th><th>correct</th><th>RT(ms)</th><th>final_positions</th></tr></thead>" +
       "<tbody>" + cells + "</tbody></table></div></div>"
     );
   },
   choices: ["Restart prototype"],
+  data: { screen: "results_screen" },
   on_finish: function () {
     location.reload();
   }
@@ -220,19 +286,23 @@ const results_screen = {
 
 // ---------------------------------------------------------------------
 
-// One tutorial + one experimental trial per task, matching exp-timeline.js
-// (not two experimental trials — that was only ever a quirk of this
-// standalone test harness, never the real pipeline).
+// One tutorial + one experimental trial per stimulus per task — this now
+// matches exp-timeline.js exactly, which also runs one experimental trial
+// per entry in `experimental_stimuli` (currently 2: the 3-agent and
+// 6-agent scenarios). This is genuinely 2 real stimuli now, not the old
+// "two identical trials" quirk this file used to have.
 const timeline = [
   welcome_screen,
   social_instructions,
   social_tutorial,
   social_tutorial_done,
   social_trial,
+  social_trial_6agent,
   non_social_instructions,
   non_social_tutorial,
   non_social_tutorial_done,
   non_social_trial,
+  non_social_trial_6agent,
   results_screen
 ];
 

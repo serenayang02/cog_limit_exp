@@ -31,18 +31,34 @@
  *   heal_windows / attack_windows (optional): cosmetic sparkle overlays
  *   collision_lines (optional): a dashed line drawn between two agents
  *     during a time window
+ *
+ * Agent ids (the `agents` object's keys) are plain color names (e.g.
+ * "orange", "sky_blue"), not task-prefixed and not arbitrary letters —
+ * these ids are what ends up in the recorded data's target_agent field,
+ * and since the same clip can be shown in either task across different
+ * participants (per the counterbalancing design), an id can't bake in
+ * which task it was shown under.
+ *
+ * stimulus_id follows the "n-[group size]_scenario-[unique number]"
+ * convention: this clip is the 3-agent group size's first scenario.
  */
 
 var demoStimulus3Agents = {
-  stimulus_id: "micro_007_demo_3agent",
+  stimulus_id: "n-3_scenario-01",
   duration: 12.0,
   fps: 20,
   canvas: { width: 760, height: 460 },
+  // Reverted back to the original dark background, matching the first
+  // demo's look. (A light background was tried for a bit, for the
+  // Okabe-Ito black/gray contrast question raised earlier — but neither
+  // this tutorial clip nor the current experimental one actually uses
+  // black or gray, so that concern doesn't apply here; it only matters
+  // once a 6- or 9-agent stimulus using those colors gets built.)
   background: "#13232e",
   base_radius: 25,
 
   agents: {
-    A: {
+    orange: {
       color: "#e9a07a",
       color_name: "Orange",
       goal: "seek_help",
@@ -72,7 +88,7 @@ var demoStimulus3Agents = {
         [12.0, 0.76]
       ]
     },
-    B: {
+    sky_blue: {
       color: "#79b6e0",
       color_name: "Sky Blue",
       goal: "preserve_other",
@@ -91,7 +107,7 @@ var demoStimulus3Agents = {
         [12.0, 480, 182]
       ]
     },
-    C: {
+    rose: {
       color: "#cf6c7f",
       color_name: "Rose",
       goal: "harm_other",
@@ -117,7 +133,7 @@ var demoStimulus3Agents = {
   scent_fragments: [
     {
       id: "trace_1",
-      source_agent: "A",
+      source_agent: "orange",
       keyframes: [
         [1.35, 275, 250],
         [3.0, 375, 267],
@@ -129,7 +145,7 @@ var demoStimulus3Agents = {
     },
     {
       id: "trace_2",
-      source_agent: "A",
+      source_agent: "orange",
       keyframes: [
         [2.3, 297, 248],
         [3.6, 388, 265],
@@ -143,7 +159,7 @@ var demoStimulus3Agents = {
 
   bleeding_effects: [
     {
-      agent: "A",
+      agent: "orange",
       times: [
         0.35, 0.8, 1.7, 2.6, 3.05, 3.45,
         9.15, 9.45, 9.72, 10.0, 10.28, 10.56, 10.84, 11.12, 11.4, 11.68
@@ -151,17 +167,49 @@ var demoStimulus3Agents = {
     }
   ],
 
-  heal_windows: [{ agent: "A", start: 3.6, end: 5.4 }],
-  attack_windows: [{ agent: "A", start: 9.1, end: 10.8 }],
-  collision_lines: [{ from: "C", to: "B", start: 8.75, end: 9.2 }]
+  heal_windows: [{ agent: "orange", start: 3.6, end: 5.4 }],
+  attack_windows: [{ agent: "orange", start: 9.1, end: 10.8 }],
+  collision_lines: [{ from: "rose", to: "sky_blue", start: 8.75, end: 9.2 }]
 };
 
 // Default wording for the Social task's 3 goal categories.
 // PLACEHOLDER TEXT — see the shared instructions doc; this is passed into
 // the plugin as a parameter, so editing copy never requires touching
 // plugin-circle-probe.js.
+// Order here IS the fixed on-screen left-to-right button order for the
+// Social task (plugin-circle-probe.js no longer randomizes Social option
+// order \u2014 see the "Answer wording" note about this). Reorder these keys
+// to change which button sits where; nothing else needs to change.
 var demoGoalOptions = {
+  harm_other: "Harm Another",
   seek_help: "Seek Help",
-  preserve_other: "Give Help",
-  harm_other: "Harm Another"
+  preserve_other: "Give Help"
+};
+
+// ---------------------------------------------------------------------
+// Reference palette for future stimulus development (3/6/9-agent clips
+// each get their own color series, per the design doc). The original
+// Okabe & Ito (2008) colorblind-safe palette has 8 colors (black + 7
+// chromatic); extending it to 9 by adding a neutral gray (#999999) is
+// R's own established convention since base R 4.0 (grDevices::palette.
+// colors(9, "Okabe-Ito")) — not a one-off color picked for this project.
+//
+// NOT wired into demoStimulus3Agents above (that's still just 3 of
+// these colors) — this is here for when the 6- and 9-agent clips get
+// built. Two things to check before using black/gray as an agent color
+// on THIS canvas specifically: the background is dark (#13232e), so
+// black could be very hard to see against it, and the Non-social task
+// turns every circle a mid-gray (#a8a8a8) at freeze time — worth
+// confirming in pilot that a gray *identity* color doesn't get confused
+// with that frozen-gray state in the answer swatches.
+var okabeItoExtended9 = {
+  black: "#000000",
+  orange: "#E69F00",
+  sky_blue: "#56B4E9",
+  bluish_green: "#009E73",
+  yellow: "#F0E442",
+  blue: "#0072B2",
+  vermillion: "#D55E00",
+  reddish_purple: "#CC79A7",
+  gray: "#999999"
 };

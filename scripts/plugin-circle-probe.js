@@ -27,11 +27,13 @@
  * nothing user-facing is hard-coded here, so copy can be swapped from the
  * shared instructions doc without touching this file.
  *
- * Data: one row is written via jsPsych.data.write() for every probe
- * *attempt* (phase: "probe"), which is the unit of analysis in the
- * preregistration. The trial's own finishTrial() payload is a per-clip
- * summary (phase: "clip") — useful for QA, not meant to replace the
- * probe-level rows.
+ * Data: most trials ask exactly one question, so the trial's own
+ * finishTrial() payload IS that one answer — no extra row, nothing to
+ * tell apart. Only Social tutorial (which can ask several questions and
+ * replay) writes one row per answer via jsPsych.data.write(), plus a
+ * closing finishTrial() summary row; that summary row never has a
+ * target_agent/correct/rt_ms field, which is how it's told apart from
+ * the individual answer rows if you ever need to filter them out.
  *
  * @author (ported from demo_social.py / demo_non_social.py)
  */
@@ -69,7 +71,9 @@ var circleProbe = (function (jspsych) {
        *  normally left false for Non-social/color, where the specific color
        *  of THIS clip's agents has no carry-over to the real trials). */
       reveal_answer_in_feedback: { type: jspsych.ParameterType.BOOL, default: false },
-      /** Shuffle the on-screen order of the answer options each probe. */
+      /** Shuffles the Non-social color-swatch order each probe. Has NO
+       *  effect on the Social task \u2014 those buttons are always in the
+       *  fixed order goal_options defines, by design (see stimuli-demo.js). */
       randomize_option_order: { type: jspsych.ParameterType.BOOL, default: true },
       /** Social-task answer wording, keyed by goal id. PLACEHOLDER. */
       goal_options: { type: jspsych.ParameterType.OBJECT, default: DEFAULT_GOAL_OPTIONS },
@@ -116,14 +120,12 @@ var circleProbe = (function (jspsych) {
        *  the timeline based on a debug flag (e.g. "?debug" in the URL) —
        *  never true for a real participant run. Re-appears on every
        *  tutorial replay, not just the first viewing. */
-      allow_skip_animation: { type: jspsych.ParameterType.BOOL, default: false },
-      skip_button_text: { type: jspsych.ParameterType.STRING, default: "Skip animation (debug)" },
-      /** Optional short sound effect played the instant a probe ANSWER
-       *  button is clicked (Seek Help / Give Help / Harm Another, or a
-       *  color swatch) \u2014 not played for Continue/Skip or any button
-       *  outside this plugin. e.g. "audio/click_button_sound.mp3". */
-      click_sound_src: { type: jspsych.ParameterType.STRING, default: null },
-      click_sound_volume: { type: jspsych.ParameterType.FLOAT, default: 0.6 }
+      // [DEBUG-SKIP] delete this whole feature before real data collection —
+      // every line tagged [DEBUG-SKIP] in this file, exp-timeline.js and
+      // demo-timeline.js is part of it. Find them all with:
+      //   grep -rn "DEBUG-SKIP" scripts/
+      allow_skip_animation: { type: jspsych.ParameterType.BOOL, default: false }, // [DEBUG-SKIP]
+      skip_button_text: { type: jspsych.ParameterType.STRING, default: "Skip animation (debug)" } // [DEBUG-SKIP]
     }
   };
 
@@ -177,16 +179,25 @@ var circleProbe = (function (jspsych) {
     return { x, y, radius };
   }
 
-  function drawFilledCircle(ctx, x, y, r, color) {
+  function drawFilledCircle(ctx, x, y, r, color, strokeColor) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, 2 * Math.PI);
     ctx.fillStyle = color;
     ctx.fill();
+    if (strokeColor) {
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = strokeColor;
+      ctx.stroke();
+    }
   }
 
   function drawDamageWedge(ctx, x, y, r, damage, bgColor) {
     const extentDeg = 12 + damage * 120;
-    const startDeg = -145;
+    // Tkinter's create_arc(start=115, ...) sweeps counterclockwise on
+    // screen from angle 115\u00b0; canvas's arc() sweeps clockwise for
+    // increasing angle, so the same on-screen point/direction is
+    // canvas angle = -115\u00b0 (not the earlier -145\u00b0 approximation).
+    const startDeg = -115;
     const startRad = (startDeg * Math.PI) / 180;
     const endRad = ((startDeg - extentDeg) * Math.PI) / 180;
     ctx.beginPath();
@@ -270,6 +281,9 @@ var circleProbe = (function (jspsych) {
     agentIds.forEach((id) => {
       const st = states[id];
       const color = grayscale ? "#a8a8a8" : stim.agents[id].color;
+      // No outline, matching the original demo_social.py / demo_non_social.py
+      // (canvas.create_oval(..., outline="")). The light background already
+      // handles contrast; an added stroke was tried and dropped per review.
       drawFilledCircle(ctx, st.x, st.y, st.radius, color);
       if (showEffects && !grayscale && st.damage > 0.01) {
         drawDamageWedge(ctx, st.x, st.y, st.radius, st.damage, stim.background);
@@ -331,11 +345,9 @@ var circleProbe = (function (jspsych) {
   }
 
   function drawProbeRing(ctx, x, y, r) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, 2 * Math.PI);
-    ctx.lineWidth = 9;
-    ctx.strokeStyle = "#101010";
-    ctx.stroke();
+    // Plain white ring, no black edge (the original script had one —
+    // outline="#101010" width=9 underneath the white — but it's been
+    // dropped here per review).
     ctx.beginPath();
     ctx.arc(x, y, r, 0, 2 * Math.PI);
     ctx.lineWidth = 5;
@@ -381,6 +393,7 @@ var circleProbe = (function (jspsych) {
       .cp-feedback { font-size:15px; font-weight:600; min-height:1.4em; }
       .cp-feedback-correct { color:#2e8b57; }
       .cp-feedback-incorrect { color:#c0392b; }
+      /* [DEBUG-SKIP] start — delete both rules below before production */
       .cp-skip-btn {
         width:auto; height:auto; align-self:flex-end;
         font-size:12px; padding:4px 10px; border-radius:5px;
@@ -388,6 +401,7 @@ var circleProbe = (function (jspsych) {
         cursor:pointer;
       }
       .cp-skip-btn:hover { background:#f0f0f0; color:#444; }
+      /* [DEBUG-SKIP] end */
     `;
     document.head.appendChild(style);
   }
@@ -407,6 +421,13 @@ var circleProbe = (function (jspsych) {
       const agentIds = Object.keys(stim.agents);
       const probeCount = Math.min(trial.probe_count, agentIds.length);
       const goalOptions = trial.goal_options;
+      // True ONLY for Social tutorial (the one case that can ask more than
+      // one question in a single trial, via replay rounds). Every other
+      // trial \u2014 experimental, Non-social tutorial \u2014 always asks exactly
+      // one question, so it gets exactly one data row, full stop: no
+      // phase field, no separate "probe" + "trial_summary" split, nothing
+      // to tell apart because there's only ever one thing.
+      const multiAnswerTrial = probeCount > 1 || trial.tutorial_mode === "replay_until_correct";
       const tutorialMode = trial.tutorial_mode; // "none" | "feedback_only" | "replay_until_correct"
       const showFeedback = tutorialMode !== "none";
       const replayGated = tutorialMode === "replay_until_correct";
@@ -414,6 +435,7 @@ var circleProbe = (function (jspsych) {
       display_element.innerHTML = `
         <div class="cp-wrap">
           <canvas class="cp-canvas"></canvas>
+          <!-- [DEBUG-SKIP] -->
           ${trial.allow_skip_animation ? '<button type="button" class="cp-skip-btn">' + trial.skip_button_text + '</button>' : ""}
           <div class="cp-question" style="visibility:hidden;"></div>
           <div class="cp-options" style="visibility:hidden;"></div>
@@ -421,7 +443,7 @@ var circleProbe = (function (jspsych) {
         </div>
       `;
 
-      const skipBtn = display_element.querySelector(".cp-skip-btn");
+      const skipBtn = display_element.querySelector(".cp-skip-btn"); // [DEBUG-SKIP]
       const canvas = display_element.querySelector(".cp-canvas");
       // Render at device-pixel resolution so the clip stays crisp on
       // Retina/high-DPI screens, while every draw call below keeps using
@@ -443,6 +465,7 @@ var circleProbe = (function (jspsych) {
       let probeIndex = 0;
       let round = 1;
       let roundHasError = false;
+      let singleAnswerFields = null; // used only when !multiAnswerTrial
       let probeStartTime = 0;
       let playbackStart = null;
       let frozenStates = null;
@@ -457,23 +480,10 @@ var circleProbe = (function (jspsych) {
         return this.jsPsych.randomization.shuffle(order);
       };
 
-      let skippedThisPlayback = false;
-
-      // Short answer-click sound effect (not fade-managed \u2014 just a
-      // quick, reusable blip). Created once per trial if a src is given.
-      let clickSoundEl = null;
-      if (trial.click_sound_src) {
-        clickSoundEl = new Audio(trial.click_sound_src);
-        clickSoundEl.volume = trial.click_sound_volume;
-      }
-      const playClickSound = () => {
-        if (!clickSoundEl) return;
-        clickSoundEl.currentTime = 0;
-        clickSoundEl.play().catch(() => {});
-      };
+      let skippedThisPlayback = false; // [DEBUG-SKIP]
 
       const playbackLoop = (now) => {
-        if (skippedThisPlayback) return; // skip button already moved us on
+        if (skippedThisPlayback) return; // [DEBUG-SKIP] skip button already moved us on
         if (playbackStart === null) playbackStart = now;
         const t = Math.min((now - playbackStart) / 1000, stim.duration);
         drawScene(ctx, stim, t, { showEffects: true, grayscale: false });
@@ -489,15 +499,16 @@ var circleProbe = (function (jspsych) {
 
       const playClip = () => {
         playbackStart = null;
-        skippedThisPlayback = false;
+        skippedThisPlayback = false; // [DEBUG-SKIP]
         questionEl.style.visibility = "hidden";
         optionsEl.style.visibility = "hidden";
         feedbackEl.textContent = "";
         feedbackEl.className = "cp-feedback";
-        if (skipBtn) skipBtn.style.display = "";
+        if (skipBtn) skipBtn.style.display = ""; // [DEBUG-SKIP]
         requestAnimationFrame(playbackLoop);
       };
 
+      // [DEBUG-SKIP] start — this whole if-block
       if (skipBtn) {
         skipBtn.addEventListener("click", () => {
           if (skippedThisPlayback) return;
@@ -505,6 +516,7 @@ var circleProbe = (function (jspsych) {
           beginProbes();
         });
       }
+      // [DEBUG-SKIP] end
 
       const startRound = () => {
         probeOrder = buildProbeOrder();
@@ -514,7 +526,7 @@ var circleProbe = (function (jspsych) {
       };
 
       const beginProbes = () => {
-        if (skipBtn) skipBtn.style.display = "none";
+        if (skipBtn) skipBtn.style.display = "none"; // [DEBUG-SKIP]
         frozenStates = redrawFrozen();
         questionEl.style.visibility = "visible";
         optionsEl.style.visibility = "visible";
@@ -552,8 +564,12 @@ var circleProbe = (function (jspsych) {
 
       const buildOptionsForProbe = (targetId) => {
         if (isSocial) {
-          let keys = Object.keys(goalOptions);
-          if (trial.randomize_option_order) keys = this.jsPsych.randomization.shuffle(keys);
+          // Fixed order, every probe, every trial, every participant \u2014
+          // whatever order goal_options' keys are defined in (see
+          // stimuli-demo.js) is the on-screen left-to-right order.
+          // randomize_option_order does NOT apply here by design; it only
+          // affects the Non-social color swatches below.
+          const keys = Object.keys(goalOptions);
           return keys.map((key) => ({ key, label: goalOptions[key] }));
         }
         const others = agentIds.filter((id) => id !== targetId);
@@ -604,35 +620,64 @@ var circleProbe = (function (jspsych) {
       };
 
       const onAnswer = (selectedKey, btnEl) => {
-        playClickSound();
+        // RT = time from the moment renderOptions() put the three buttons
+        // on screen (showProbe() sets probeStartTime right after that
+        // call) to this click handler firing \u2014 "how long they thought".
         const rt = performance.now() - probeStartTime;
         const correct = selectedKey === correctKeyFor(currentTarget);
-        const st = frozenStates[currentTarget];
         if (!correct) roundHasError = true;
 
-        const row = {
-          phase: "probe",
+        // Every agent's position at freeze time, not just the target's —
+        // e.g. { orange: [358, 246], sky_blue: [480, 182], rose: [455, 290] }
+        const final_positions = {};
+        agentIds.forEach((id) => {
+          final_positions[id] = [
+            Math.round(frozenStates[id].x * 100) / 100,
+            Math.round(frozenStates[id].y * 100) / 100
+          ];
+        });
+
+        const answerFields = {
           stimulus_id: stim.stimulus_id,
           condition: trial.condition,
-          tutorial_mode: tutorialMode,
-          agent_count: agentIds.length,
-          round: round,
-          probe_index: probeIndex + 1,
-          probe_total: probeOrder.length,
-          target_agent: currentTarget,
-          target_true_label: isSocial ? stim.agents[currentTarget].goal : stim.agents[currentTarget].color_name,
-          selected: selectedKey,
-          selected_label: isSocial
-            ? goalOptions[selectedKey]
-            : (stim.agents[selectedKey] ? stim.agents[selectedKey].color_name : selectedKey),
+          is_tutorial: tutorialMode === "none" ? 0 : 1,
+          group_size: agentIds.length,
+          round: round, // only varies (>1) for Social tutorial's replays
+          target_agent: currentTarget, // a color name, e.g. "sky_blue" — never task-prefixed, since the same clip/agent can appear in either task across participants
+          // Internal keys, not display text, so both fields use the same
+          // vocabulary and can be compared directly (this literally is
+          // correctKeyFor's own logic): social -> a goal key like
+          // "harm_other"; non_social -> an agent id like "sky_blue". The
+          // human-readable versions shown to participants (goal_options'
+          // values, color_name) are a presentation-only concern and never
+          // appear in the recorded data.
+          target_true_label: correctKeyFor(currentTarget),
+          selected_label: selectedKey,
           correct: correct ? 1 : 0,
           rt_ms: Math.round(rt),
           options_shown: currentOptions.map((o) => o.key),
-          freeze_x: Math.round(st.x * 100) / 100,
-          freeze_y: Math.round(st.y * 100) / 100
+          final_positions: final_positions
         };
-        probeRows.push(row);
-        this.jsPsych.data.write(row);
+
+        if (multiAnswerTrial) {
+          // Social tutorial only: this trial can ask more than one
+          // question (and can replay), so each answer is written as its
+          // own row the instant it happens. The trial's closing summary
+          // row (written by endTrial() below) never has a target_agent/
+          // correct/rt_ms field, so filtering for rows that DO have one
+          // of those is how you tell an individual answer apart from
+          // that summary row \u2014 no separate "phase" flag needed.
+          const row = Object.assign({}, answerFields);
+          probeRows.push(row);
+          this.jsPsych.data.write(row);
+        } else {
+          // Every other trial type asks exactly one question. Nothing is
+          // written yet \u2014 these fields become the trial's ONE AND ONLY
+          // data row directly, via finishTrial() in endTrial() below. No
+          // phase field, because there's only ever one row for this
+          // trial; there's nothing to tell it apart from.
+          singleAnswerFields = answerFields;
+        }
 
         Array.from(optionsEl.querySelectorAll("button")).forEach((b) => (b.disabled = true));
         if (btnEl) btnEl.classList.add("cp-selected");
@@ -666,19 +711,30 @@ var circleProbe = (function (jspsych) {
       };
 
       const endTrial = (passed) => {
-        this.jsPsych.finishTrial({
-          phase: "clip",
-          stimulus_id: stim.stimulus_id,
-          condition: trial.condition,
-          tutorial_mode: tutorialMode,
-          agent_count: agentIds.length,
-          probe_agent_ids: probeOrder,
-          n_probes: probeOrder.length,
-          n_correct: probeRows.filter((r) => r.round === round && r.correct === 1).length,
-          rounds_used: round,
-          tutorial_passed: tutorialMode === "none" ? null : !!passed,
-          probes: probeRows
-        });
+        if (multiAnswerTrial) {
+          // Social tutorial only — this trial asked (possibly several
+          // rounds of) multiple questions, each already written as its
+          // own row above. This closing row is jsPsych's own required
+          // "this trial is done" record, enriched with a few totals for
+          // convenience; it has no target_agent/correct/rt_ms fields,
+          // which is what tells it apart from the individual answer rows.
+          this.jsPsych.finishTrial({
+            stimulus_id: stim.stimulus_id,
+            condition: trial.condition,
+            is_tutorial: 1,
+            group_size: agentIds.length,
+            probe_agent_ids: probeOrder,
+            n_probes: probeOrder.length,
+            n_correct: probeRows.filter((r) => r.round === round && r.correct === 1).length,
+            rounds_used: round,
+            tutorial_passed: !!passed,
+            probes: probeRows
+          });
+        } else {
+          // Exactly one question was asked in this trial; that one answer
+          // IS this trial's data \u2014 no separate row, no phase field.
+          this.jsPsych.finishTrial(singleAnswerFields);
+        }
       };
 
       startRound();
