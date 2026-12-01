@@ -15,6 +15,19 @@
  * place, ready to be edited and pasted back in here.
  */
 
+/* Default wording for the Social task's 3 goal categories. Order here IS
+ * the fixed on-screen left-to-right button order. This used to live in
+ * the old scripts/stimuli-demo.js (removed when stimuli moved into
+ * scripts/stimuli/); kept here now since it's shared UI config, not
+ * stimulus data. (Duplicated in exp-timeline.js since the two files are
+ * never loaded on the same page — if that changes, move this into one
+ * shared file both can load instead.) */
+var demoGoalOptions = {
+  seek_help: "Seek Help",
+  harm_another: "Harm Another",
+  heal: "Heal"
+};
+
 var jsPsych = initJsPsych({
   on_finish: function () {
     console.log("Prototype run finished.");
@@ -93,7 +106,7 @@ const social_instructions = {
     "<p>Watch the clip. Each circle has its own goal throughout the clip.</p>" +
     "<p>After the clip ends, one circle at a time will be outlined in white. " +
     "For each outlined circle, choose what you think it was trying to do: " +
-    "<strong>Seek Help</strong>, <strong>Give Help</strong>, or <strong>Harm Another</strong>.</p>" +
+    "<strong>Seek Help</strong>, <strong>Heal</strong>, or <strong>Harm Another</strong>.</p>" +
     "<p>First you'll try a short practice clip with feedback, so you can check your " +
     "understanding. You'll need to answer correctly before moving on to the real clips.</p>" +
     "</div>",
@@ -158,7 +171,7 @@ const non_social_tutorial_done = {
 
 const social_tutorial = {
   type: circleProbe,
-  stimulus: demoStimulus3Agents,
+  stimulus: stimulus_n3_scenario01_tutorial,
   condition: "social",
   goal_options: demoGoalOptions,
   probe_count: 3,
@@ -170,7 +183,7 @@ const social_tutorial = {
 
 const social_trial = {
   type: circleProbe,
-  stimulus: experimentalStimulus3v1, // scripts/stimuli-experimental-3agent-v1.js — swap/remove this one line to change or revert it
+  stimulus: stimulus_n3_scenario02, // scripts/stimuli/n3-scenario-02.js — swap/remove this one line to change or revert it
   condition: "social",
   goal_options: demoGoalOptions,
   probe_count: 1, // one randomly selected agent, regardless of agent count
@@ -180,7 +193,7 @@ const social_trial = {
 
 const social_trial_6agent = {
   type: circleProbe,
-  stimulus: experimentalStimulus6v1, // scripts/stimuli-experimental-6agent-v1.js — swap/remove this one line to change or revert it
+  stimulus: stimulus_n6_scenario01, // scripts/stimuli/n6-scenario-01.js — swap/remove this one line to change or revert it
   condition: "social",
   goal_options: demoGoalOptions,
   probe_count: 1,
@@ -190,7 +203,7 @@ const social_trial_6agent = {
 
 const non_social_tutorial = {
   type: circleProbe,
-  stimulus: demoStimulus3Agents,
+  stimulus: stimulus_n3_scenario01_tutorial,
   condition: "non_social",
   probe_count: 1, // Non-social tutorial is a single pass, one probe, not 3
   tutorial_mode: "feedback_only",
@@ -201,7 +214,7 @@ const non_social_tutorial = {
 
 const non_social_trial = {
   type: circleProbe,
-  stimulus: experimentalStimulus3v1, // scripts/stimuli-experimental-3agent-v1.js — swap/remove this one line to change or revert it
+  stimulus: stimulus_n3_scenario02, // scripts/stimuli/n3-scenario-02.js — swap/remove this one line to change or revert it
   condition: "non_social",
   probe_count: 1,
   tutorial_mode: "none",
@@ -210,7 +223,7 @@ const non_social_trial = {
 
 const non_social_trial_6agent = {
   type: circleProbe,
-  stimulus: experimentalStimulus6v1, // scripts/stimuli-experimental-6agent-v1.js — swap/remove this one line to change or revert it
+  stimulus: stimulus_n6_scenario01, // scripts/stimuli/n6-scenario-01.js — swap/remove this one line to change or revert it
   condition: "non_social",
   probe_count: 1,
   tutorial_mode: "none",

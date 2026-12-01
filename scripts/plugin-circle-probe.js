@@ -43,8 +43,8 @@ var circleProbe = (function (jspsych) {
 
   const DEFAULT_GOAL_OPTIONS = {
     seek_help: "Seek Help",
-    preserve_other: "Give Help",
-    harm_other: "Harm Another"
+    heal: "Heal",
+    harm_another: "Harm Another"
   };
 
   const info = {
@@ -125,7 +125,17 @@ var circleProbe = (function (jspsych) {
       // demo-timeline.js is part of it. Find them all with:
       //   grep -rn "DEBUG-SKIP" scripts/
       allow_skip_animation: { type: jspsych.ParameterType.BOOL, default: false }, // [DEBUG-SKIP]
-      skip_button_text: { type: jspsych.ParameterType.STRING, default: "Skip animation (debug)" } // [DEBUG-SKIP]
+      skip_button_text: { type: jspsych.ParameterType.STRING, default: "Skip animation (debug)" }, // [DEBUG-SKIP]
+      /** Separate from allow_skip_animation above: that one only skips the
+       *  clip playback (you still answer the probe(s) afterward). This one
+       *  ends the WHOLE trial immediately -- animation, probes, tutorial
+       *  replay rounds and all -- and moves straight to whatever's next in
+       *  the timeline, for quickly clicking through every screen during
+       *  testing. Writes one clearly-flagged row (debug_skipped: true) so
+       *  it's obvious in the data and easy to filter out, never a normal
+       *  answer row. */
+      allow_skip_trial: { type: jspsych.ParameterType.BOOL, default: false }, // [DEBUG-SKIP]
+      skip_trial_button_text: { type: jspsych.ParameterType.STRING, default: "Skip whole trial (debug)" } // [DEBUG-SKIP]
     }
   };
 
@@ -401,6 +411,13 @@ var circleProbe = (function (jspsych) {
         cursor:pointer;
       }
       .cp-skip-btn:hover { background:#f0f0f0; color:#444; }
+      .cp-skip-trial-btn {
+        width:auto; height:auto; align-self:flex-end;
+        font-size:12px; padding:4px 10px; border-radius:5px;
+        border:1px dashed #c0392b; background:transparent; color:#c0392b;
+        cursor:pointer; margin-top:4px;
+      }
+      .cp-skip-trial-btn:hover { background:#fdecea; }
       /* [DEBUG-SKIP] end */
     `;
     document.head.appendChild(style);
@@ -437,6 +454,8 @@ var circleProbe = (function (jspsych) {
           <canvas class="cp-canvas"></canvas>
           <!-- [DEBUG-SKIP] -->
           ${trial.allow_skip_animation ? '<button type="button" class="cp-skip-btn">' + trial.skip_button_text + '</button>' : ""}
+          <!-- [DEBUG-SKIP] -->
+          ${trial.allow_skip_trial ? '<button type="button" class="cp-skip-trial-btn">' + trial.skip_trial_button_text + '</button>' : ""}
           <div class="cp-question" style="visibility:hidden;"></div>
           <div class="cp-options" style="visibility:hidden;"></div>
           <div class="cp-feedback"></div>
@@ -444,6 +463,17 @@ var circleProbe = (function (jspsych) {
       `;
 
       const skipBtn = display_element.querySelector(".cp-skip-btn"); // [DEBUG-SKIP]
+      const skipTrialBtn = display_element.querySelector(".cp-skip-trial-btn"); // [DEBUG-SKIP]
+      if (skipTrialBtn) { // [DEBUG-SKIP] start — delete this whole block before production
+        skipTrialBtn.addEventListener("click", () => {
+          this.jsPsych.finishTrial({
+            stimulus_id: stim.stimulus_id,
+            condition: trial.condition,
+            is_tutorial: trial.tutorial_mode === "none" ? 0 : 1,
+            debug_skipped: true
+          });
+        });
+      } // [DEBUG-SKIP] end
       const canvas = display_element.querySelector(".cp-canvas");
       // Render at device-pixel resolution so the clip stays crisp on
       // Retina/high-DPI screens, while every draw call below keeps using
@@ -471,6 +501,19 @@ var circleProbe = (function (jspsych) {
       let frozenStates = null;
       let currentTarget = null;
       let currentOptions = [];
+      // Non-social TUTORIAL only: the tutorial probes every agent in the
+      // clip (not just one, like a real trial), so with only 3 agents
+      // total, every probe's option set is necessarily the same 3 colors
+      // -- just possibly reshuffled to new screen positions each time if
+      // left to the normal per-probe shuffle. That reshuffling makes the
+      // tutorial harder to follow for no reason (a real trial never
+      // repeats like this, so this isn't a concern anywhere else). Fixed
+      // once, lazily, on the first probe, and reused for every remaining
+      // probe AND every retry round in this same trial, so each color
+      // sits in one consistent on-screen position throughout -- still
+      // randomized (so it's not predictably always the same layout
+      // across participants), just not re-randomized probe to probe.
+      let fixedNonSocialTutorialOrder = null;
 
       const buildProbeOrder = () => {
         let order =
@@ -572,6 +615,20 @@ var circleProbe = (function (jspsych) {
           const keys = Object.keys(goalOptions);
           return keys.map((key) => ({ key, label: goalOptions[key] }));
         }
+        if (tutorialMode !== "none") {
+          // Non-social tutorial: fixed on-screen order, computed once,
+          // reused for every probe/round in this trial (see comment on
+          // fixedNonSocialTutorialOrder above).
+          if (!fixedNonSocialTutorialOrder) {
+            fixedNonSocialTutorialOrder = this.jsPsych.randomization.shuffle(agentIds);
+          }
+          const others = agentIds.filter((id) => id !== targetId);
+          const distractorCount = Math.min(2, others.length);
+          const distractors = this.jsPsych.randomization.sampleWithoutReplacement(others, distractorCount);
+          const thisProbeIds = new Set([targetId, ...distractors]);
+          const opts = fixedNonSocialTutorialOrder.filter((id) => thisProbeIds.has(id));
+          return opts.map((id) => ({ key: id, label: stim.agents[id].color_name, color: stim.agents[id].color }));
+        }
         const others = agentIds.filter((id) => id !== targetId);
         const distractorCount = Math.min(2, others.length);
         const distractors = this.jsPsych.randomization.sampleWithoutReplacement(others, distractorCount);
@@ -647,7 +704,7 @@ var circleProbe = (function (jspsych) {
           // Internal keys, not display text, so both fields use the same
           // vocabulary and can be compared directly (this literally is
           // correctKeyFor's own logic): social -> a goal key like
-          // "harm_other"; non_social -> an agent id like "sky_blue". The
+          // "harm_another"; non_social -> an agent id like "sky_blue". The
           // human-readable versions shown to participants (goal_options'
           // values, color_name) are a presentation-only concern and never
           // appear in the recorded data.
@@ -655,7 +712,12 @@ var circleProbe = (function (jspsych) {
           selected_label: selectedKey,
           correct: correct ? 1 : 0,
           rt_ms: Math.round(rt),
-          options_shown: currentOptions.map((o) => o.key),
+          // Unlike target_true_label/selected_label, this one IS meant to
+          // show what the participant actually read on screen (e.g. "Give
+          // Help", "Sky Blue") — it exists to reconstruct their experience
+          // (option order, wording seen) for things like position-bias
+          // checks, not to be compared against the internal-key fields.
+          options_shown: currentOptions.map((o) => o.label),
           final_positions: final_positions
         };
 

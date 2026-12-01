@@ -1,0 +1,36 @@
+# ---- Sensitive config ----
+# Keep real DB credentials out of version control.
+# Consider committing a database_config.example.php with placeholder values instead.
+database_config.php
+
+# ---- OS junk files ----
+.DS_Store
+Thumbs.db
+
+# ---- Editor / local workspace config ----
+*.code-workspace
+
+# ---- R script history ----
+*.Rhistory
+
+# ---- Microsoft Word lock files (auto-generated while a .docx is open, e.g. ~$file.docx) ----
+~$*
+
+# ---- macOS zip-extraction junk ----
+__MACOSX/
+
+# ---- Empty / local build output ----
+.dist/
+
+# ---- Local scratch notes (contains your local machine path) ----
+test_terminal
+
+# ---- Python (project already has a .py script; reserved for future use) ----
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+venv/
+.venv/
+
+# ---- Log files ----
+*.log

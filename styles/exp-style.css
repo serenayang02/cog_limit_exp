@@ -7,6 +7,52 @@ body {
     margin: 0;
 }
 
+/* INSTRUCTIONS SCREENS (social/non-social intro + tutorial-done screens).
+ * jsPsych's own .jspsych-content-wrapper centers itself vertically via
+ * margin:auto (it's a flex item inside a column flex container, so
+ * margin:auto centers it on the main/vertical axis) -- that's what
+ * squeezed these screens into the dead center of the page with a lot of
+ * empty space above and below. Pinning its top margin to a small fixed
+ * value (instead of auto) while leaving the bottom as auto keeps it
+ * horizontally centered but anchors it near the top instead, with
+ * padding-top on .cp-instructions itself adding a bit of breathing room
+ * below the very top edge. Wider max-width (was 560px) means fewer,
+ * longer lines per paragraph instead of everything wrapping early into a
+ * narrow column. */
+.jspsych-content-wrapper:has(.cp-instructions) {
+    margin-top: 6vh !important;
+    margin-bottom: auto !important;
+}
+
+.cp-instructions {
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: left;
+    line-height: 1.7;
+}
+
+.cp-instructions h2 {
+    margin-bottom: 0.9em;
+}
+
+.cp-instructions p {
+    margin: 0 0 1.3em;
+}
+
+/* Scoped to only the trial screens that contain .cp-instructions, so this
+ * doesn't change button styling anywhere else (consent, survey, the
+ * circle-probe answer buttons, etc). */
+.jspsych-content:has(.cp-instructions) .jspsych-btn {
+    font-size: 17px;
+    padding: 12px 28px;
+    border-radius: 8px;
+    border-color: #999;
+    margin-top: 0.5em;
+}
+.jspsych-content:has(.cp-instructions) .jspsych-btn:hover {
+    border-color: #555;
+}
+
 /* REMOVED a `.jspsych-content { width: 100vw; }` rule that used to sit
  * here. .jspsych-content is jsPsych's own internal container class, not
  * one this project's HTML/JS ever references directly — nothing in

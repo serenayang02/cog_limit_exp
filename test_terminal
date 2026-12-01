@@ -8,3 +8,13 @@ http://localhost:8000/index.html?debug
 
 
 https://github.com/nataliavelez/experiment_template
+
+
+
+
+git init
+git add -A
+git commit -m "circle-probe pipeline: 3-agent and 6-agent scenarios, data walkthrough"
+git branch -M main
+git remote add origin https://github.com/serenayang02/cog_limit_exp.git
+git push -u origin main

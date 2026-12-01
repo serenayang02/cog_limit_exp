@@ -92,13 +92,6 @@ var post_survey = (function (jspsych) {
                   });
               }
 
-              setupStarRating('game-stars', 'game-description', {
-                  1: "No experience — you have never played video games",
-                  2: "Beginner / Casual player — you have played a few games casually and know basic controls",
-                  3: "Intermediate — you play games somewhat regularly and understand how most game mechanics work",
-                  4: "Advanced — you're very comfortable with complex games and consider yourself a skilled player"
-              });
-
               setupStarRating('fun-stars', 'fun-description', {
                   1: "Not fun", 2: "Less fun than average", 3: "Average",
                   4: "More fun than average", 5: "Very fun!"
@@ -112,16 +105,6 @@ var post_survey = (function (jspsych) {
               setupStarRating('clear-stars', 'clear-description', {
                   1: "Very confusing", 2: "Somewhat confusing", 3: "OK, but could be clearer",
                   4: "Mostly clear", 5: "Very clear"
-              });
-
-              // When "game-nosay" is checked, clear the game-experience stars to avoid conflicting answers
-              $('#game-nosay').on('change', function() {
-                  var gameStars = document.querySelector('#game-stars');
-                  if (this.checked) {
-                      gameStars.dataset.selected = 0;
-                      gameStars.querySelectorAll('.star').forEach(function(s){ s.classList.remove('lit'); });
-                      document.querySelector('#game-description').textContent = "";
-                  }
               });
 
               // Show the "please describe" textarea only when the participant answers "Yes"
@@ -158,9 +141,6 @@ var post_survey = (function (jspsych) {
                     english_level : $(display_element).find('input[name="survey-english"]:checked').val(),
 
                     // ---- Page 2 ----
-                    game_experience : $(display_element).find('#game-nosay').is(':checked')
-                        ? 'prefer-not-to-say'
-                        : $(display_element).find('#game-stars').attr('data-selected'),
                     fun_rating : $(display_element).find('#fun-stars').attr('data-selected'),
                     hard_rating : $(display_element).find('#hard-stars').attr('data-selected'),
                     clear_rating : $(display_element).find('#clear-stars').attr('data-selected'),
